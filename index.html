@@ -46,7 +46,7 @@ img.preview{max-width:100%;border-radius:14px;margin-top:10px;display:none}
 
 <section id="page-home" class="page on">
  <div class="hero"><h1>輸送の管理を、<br>ここからまとめて。</h1>
- <p>輸送エクスペディ／快速发货の輸送一覧の確認、検索、ステータスの手動変更、メール残り通数の確認ができる管理専用サイトです。お客さま向けの追跡・発送はここではできません。</p></div>
+ <p>全コード（NK/DR/CN/WQPUER/KSFD/WQYIOXRY）の検索・輸送一覧の確認、検索、ステータスの手動変更、メール残り通数の確認ができる管理専用サイトです。お客さま向けの追跡・発送はここではできません。</p></div>
 
  <div class="card" id="gateCard"><h2>管理コードで開く</h2>
  <p class="guide">管理コードを入力してください。コードはこの画面のメモリ内だけに保持し、保存しません。ページを再読み込みすると、もう一度入力が必要です。</p>
@@ -78,13 +78,13 @@ img.preview{max-width:100%;border-radius:14px;margin-top:10px;display:none}
 
 <section id="page-list" class="page">
  <div class="card"><h2>輸送一覧・検索</h2>
- <p class="guide">追跡コード（WQPUER＋数字9桁）や品名で検索できます。各荷物のステータスを選んで「このステータスに変更」を押すと、サーバーへ反映されます。</p>
+ <p class="guide">全コードで検索できます。WQPUERはステータス変更可、NK/DR/CNは状況表示（変更は荷急運輸管理）、KSFD/WQYIOXRYは配送業者コードとして表示します。各荷物のステータスを選んで「このステータスに変更」を押すと、サーバーへ反映されます。</p>
  <div id="listLocked">
   <p class="small">先にホームで管理コードを入力して、管理画面を開いてください。</p>
   <button class="primary" style="width:100%;margin-top:10px" onclick="showPage('home')">ホームへ戻る</button>
  </div>
  <div id="listMain" style="display:none">
-  <label>検索（コード・品名）</label><input id="adminSearch" placeholder="WQPUER / 品名" oninput="renderAdmin()">
+  <label>全コード検索（NK/DR/CN/WQPUER/KSFD/WQYIOXRY）</label><input id="anyCode" placeholder="NK12345678 / WQPUER000000000 / KSFD000000000" autocapitalize="characters"><button class="primary" style="width:100%;margin:8px 0 14px" onclick="searchAny()">このコードを管理・確認する</button><div id="anyResult"></div><label>一覧検索（コード・配送コード・品名・メール）</label><input id="adminSearch" placeholder="WQPUER / 品名" oninput="renderAdmin()">
   <label>ステータスで絞り込む</label><select id="adminFilter" onchange="renderAdmin()"></select>
   <div class="row" style="margin-top:12px">
    <button class="blue" onclick="loadAdmin()">一覧を更新</button>
@@ -178,6 +178,30 @@ function adminLogout(){
  renderStats();msg('gateMsg','管理画面を閉じました。');showPage('home');}
 
 /* ===== 一覧取得・メール残り通数 ===== */
+
+const KAKYU_GAS='https://script.google.com/macros/s/AKfycbyFtjfVOtmtih4NIq816uMWhNaC8BxTSctWM6u2RwJinpwdfFy91LBidZxuzE9Ujb15/exec';
+const KSTATUS={1:["荷物受付","確定","仕分け拠点での処理","発送","輸送中","配達店到着","配達中","配達完了"],2:["注文受理","確定","発送","輸送センター着","発送","フライト待機","通関完了","フライト開始","お客様の国に到着","輸送中","集荷","配達中","配達失敗","配達中","配達済"],3:["注文確定","商品の確認","集荷","配達中","ラストワンマイル配達","配達完了"]};
+function hash32(s){let h=2166136261;const x=String(s).toUpperCase();for(let i=0;i<x.length;i++){h^=x.charCodeAt(i);h=Math.imul(h,16777619);}h^=h>>>13;h=Math.imul(h,0x5bd1e995);h^=h>>>15;return h>>>0;}
+function derived(prefix,seed){return prefix+String(hash32(prefix+":"+seed)%1000000000).padStart(9,"0");}
+function chusokuCode(wq){return "WQYIOXRY"+String(hash32("chusoku1:"+wq)%10000000).padStart(7,"0")+String(hash32("chusoku2:"+wq)%1000000).padStart(6,"0");}
+function deliveryInfo(wq){return hash32("branch:"+wq)%2===0?{company:"快速发货",code:derived("KSFD",wq)}:{company:"日本中速",code:chusokuCode(wq)};}
+async function searchAny(){
+ const code=($('anyCode').value||'').trim().toUpperCase().replace(/[\s-]/g,''),el=$('anyResult');
+ if(!code){el.innerHTML='<p class="small">コードを入力してください。</p>';return;}
+ el.innerHTML='<p class="small">確認しています…</p>';
+ if(/^(NK|DR|CN)\d+$/.test(code)){
+  try{const r=await fetch(KAKYU_GAS+'?action=get&code='+encodeURIComponent(code)).then(x=>x.json());
+   if(!r||!r.ok||!r.ship)throw new Error('見つかりませんでした');
+   const s=r.ship,list=KSTATUS[s.type]||KSTATUS[1],st=Math.min(Math.max(+s.status||1,1),list.length);
+   const wq=derived('WQPUER',code),d=deliveryInfo(wq);
+   el.innerHTML='<div class="card" style="box-shadow:none"><div class="code">'+esc(code)+'</div><p><span class="pill">いま：'+st+'. '+esc(list[st-1])+'</span></p><p class="small">'+esc(s.item||'')+'<br>輸送エクスペディ：'+esc(wq)+'<br>配送業者：'+esc(d.company)+'・'+esc(d.code)+'<br>ステータス変更は荷急運輸管理Spaceで行ってください。WQPUER側は下の一覧で変更できます。</p><button class="blue" onclick="document.getElementById(\'adminSearch\').value=\''+esc(wq)+'\';renderAdmin()">WQPUERを一覧で開く</button></div>';
+  }catch(e){el.innerHTML='<p class="small">取得できませんでした：'+esc(e.message)+'</p>';}
+  return;}
+ if(/^WQPUER\d{9}$/.test(code)){$('adminSearch').value=code;renderAdmin();el.innerHTML='<p class="small">下の一覧でステータス変更できます。</p>';return;}
+ if(/^KSFD\d{9}$/.test(code)||/^WQYIOXRY\d{13}$/.test(code)){
+  $('adminSearch').value=code;renderAdmin();
+  el.innerHTML='<p class="small">配送業者コードです。対応する荷物が一覧にあれば表示されます。ステータスはWQPUER側で変更してください。</p>';return;}
+ el.innerHTML='<p class="small">形式を確認してください（NK/DR/CN＋数字、WQPUER/KSFD＋9桁、WQYIOXRY＋13桁）。</p>';}
 async function loadAdmin(){
  if(!adminCodeSaved){showPage('home');return msg('gateMsg','先に管理コードを入力してください。','err');}
  msg('dashMsg','輸送一覧を取得しています…');msg('adminMsg','輸送一覧を取得しています…');
@@ -214,7 +238,7 @@ function renderAdmin(){
  const rows=adminListData.filter(p=>{
   const idx=Math.min(Math.max(+p.statusIndex||0,0),7);
   if(f!==''&&String(idx)!==f)return false;
-  return !q||String(p.code||'').toUpperCase().includes(q)||String(p.item||'').toUpperCase().includes(q);});
+  const d=deliveryInfo(p.code);return !q||String(p.code||'').toUpperCase().includes(q)||d.code.includes(q)||String(p.item||'').toUpperCase().includes(q)||String(p.email||'').toUpperCase().includes(q);});
  $('listNote').textContent='全'+adminListData.length+'件中 '+rows.length+'件を表示しています。'
   +(quotaRemaining!==null?'メール残り送信可能数：'+quotaRemaining+'通':'');
  listEl.innerHTML=rows.length?rows.map(p=>{
@@ -224,7 +248,7 @@ function renderAdmin(){
   return '<div class="card" style="box-shadow:none;margin:10px 0"><div class="code">'+esc(p.code)+'</div>'
    +'<p class="small" style="margin-top:10px">'+esc(p.item||'')+(p.size?'（'+esc(p.size)+'サイズ）':'')
    +(p.fee?'／¥'+Number(p.fee).toLocaleString():'')
-   +'<br>受託：'+fmt(p.createdAt)+'</p>'
+   +'<br>受託：'+fmt(p.createdAt)+'<br>配送業者：'+esc(deliveryInfo(p.code).company)+'・'+esc(deliveryInfo(p.code).code)+(p.email?'<br>'+esc(p.email):'')+'</p>'
    +'<span class="pill">いま：'+esc(STATUS[idx][0])+'・'+esc(STATUS[idx][1])+'</span>'
    +'<span class="pill'+(p.manual?' manual':'')+'">'+(p.manual?'手動設定':'自動進行')+'</span>'
    +'<label>ステータスを手動変更</label><select data-status-for="'+esc(p.code)+'">'+opts+'</select>'
