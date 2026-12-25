@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>運輸管理ポータル | 輸送エクスペディ管理</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;background:linear-gradient(180deg,#eaf6ff,#fff 55%);color:#17324a;padding-bottom:96px}
+.wrap{max-width:560px;margin:auto;padding:16px}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 2px 14px}
+.logo{font-size:23px;font-weight:900;letter-spacing:.02em;white-space:nowrap}.logo span{color:#0098d8}
+.badge{background:#fff3b0;border:1px solid #ffd93d;padding:6px 10px;border-radius:999px;font-size:12px;font-weight:800;white-space:nowrap}
+.hero{background:linear-gradient(135deg,#ffe45c,#fff2a8 55%,#bdeaff);border-radius:26px;padding:24px 20px;box-shadow:0 12px 30px rgba(0,120,180,.14)}
+.hero h1{margin:0 0 10px;font-size:clamp(25px,7vw,36px);line-height:1.18}
+.hero p{margin:0;line-height:1.7;font-weight:600}
+.card{background:#fff;border:1px solid #dceef8;border-radius:22px;padding:18px;margin:14px 0;box-shadow:0 8px 24px rgba(0,90,140,.08)}
+h2{margin:0 0 8px;font-size:21px}
+.guide{background:#eef8ff;border-left:5px solid #19a7e8;border-radius:12px;padding:12px;line-height:1.65;font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px}
+.stat{background:#f7fcff;border:1px solid #dceef8;border-radius:16px;padding:14px;text-align:center}
+.stat b{display:block;font-size:28px;line-height:1.1}.stat span{font-size:12px;font-weight:800;color:#5b7488}
+.stat.yellow{background:#fff8cf;border-color:#ffd93d}.stat.blue{background:#eef8ff;border-color:#bdeaff}
+button{border:0;border-radius:16px;padding:14px 12px;font-weight:900;font-size:15px;cursor:pointer;background:#eaf6ff;color:#075b83;font-family:inherit}
+button.primary{background:#ffd93d;color:#17324a;box-shadow:0 6px 16px rgba(255,190,0,.35)}
+button.blue{background:#19a7e8;color:#fff}
+button:disabled{opacity:.55;cursor:wait}
+button:active{transform:scale(.98)}
+label{display:block;font-weight:800;margin:14px 0 6px;font-size:14px}
+input,select,textarea{width:100%;min-height:50px;border:1.5px solid #c9e4f3;background:#f7fcff;border-radius:14px;padding:12px;font-size:16px;color:#17324a;font-family:inherit}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.small{font-size:13px;color:#5b7488;line-height:1.6}
+.msg{margin-top:12px;padding:12px;border-radius:12px;display:none;line-height:1.6;font-weight:700;word-break:break-word}
+.msg.ok{display:block;background:#e9fbef;color:#087443}
+.msg.err{display:block;background:#fff0f0;color:#c62828}
+.page{display:none}.page.on{display:block}
+.code{font-size:19px;font-weight:950;letter-spacing:.06em;text-align:center;background:#fff8cf;border:2px dashed #ffd93d;border-radius:16px;padding:13px;word-break:break-all}
+.pill{display:inline-block;background:#eef8ff;border:1px solid #bdeaff;border-radius:999px;padding:3px 9px;font-size:12px;font-weight:800;margin:2px 2px 2px 0}
+.pill.manual{background:#fff3b0;border-color:#ffd93d}
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:10px;width:min(520px,calc(100% - 20px));background:rgba(255,255,255,.96);border:1px solid #dceef8;border-radius:22px;box-shadow:0 10px 30px rgba(0,70,110,.18);display:grid;grid-template-columns:repeat(3,1fr);padding:7px;z-index:10}
+nav button{background:transparent;padding:10px 1px;border-radius:15px;font-size:13px;white-space:nowrap}
+nav button.on{background:#ffd93d;color:#17324a}
+img.preview{max-width:100%;border-radius:14px;margin-top:10px;display:none}
+@media(max-width:390px){.row,.grid{grid-template-columns:1fr}.wrap{padding:12px}nav button{font-size:12px}.logo{font-size:20px}}
+</style></head><body><div class="wrap">
+<header><div class="logo">運輸<span>管理ポータル</span></div><div class="badge">管理専用</div></header>
+
+<section id="page-home" class="page on">
+ <div class="hero"><h1>輸送の管理を、<br>ここからまとめて。</h1>
+ <p>輸送エクスペディ／快速发货の輸送一覧の確認、検索、ステータスの手動変更、メール残り通数の確認ができる管理専用サイトです。お客さま向けの追跡・発送はここではできません。</p></div>
+
+ <div class="card" id="gateCard"><h2>管理コードで開く</h2>
+ <p class="guide">管理コードを入力してください。コードはこの画面のメモリ内だけに保持し、保存しません。ページを再読み込みすると、もう一度入力が必要です。</p>
+ <label>管理コード</label><input id="adminCode" type="password" autocomplete="off" placeholder="管理コードを入力">
+ <button class="primary" style="width:100%;margin-top:12px" onclick="adminLogin()">管理画面を開く</button>
+ <div id="gateMsg" class="msg"></div></div>
+
+ <div id="dashCard" style="display:none">
+  <div class="card"><h2>いまの状況</h2>
+  <p class="guide">「一覧を更新」を押すと、サーバー（スプレッドシート）から最新の輸送一覧とメール残り通数を取得します。取得に失敗した場合は、その理由を表示します。</p>
+  <div class="stats">
+   <div class="stat yellow"><b id="statTotal">—</b><span>輸送の総件数</span></div>
+   <div class="stat blue"><b id="statQuota">—</b><span>メール残り通数</span></div>
+   <div class="stat"><b id="statActive">—</b><span>進行中</span></div>
+   <div class="stat"><b id="statDone">—</b><span>完了（完成）</span></div>
+  </div>
+  <p class="small" id="dashNote">まだ取得していません。</p>
+  <div class="row" style="margin-top:10px">
+   <button class="blue" onclick="loadAdmin()">一覧を更新</button>
+   <button onclick="showPage('list')">輸送一覧へ</button>
+  </div>
+  <button style="width:100%;margin-top:10px" onclick="adminLogout()">管理画面を閉じる</button>
+  <div id="dashMsg" class="msg"></div></div>
+
+  <div class="card"><h2>ステータスの流れ（8段階）</h2>
+  <p class="guide">輸送エクスペディ：①輸送受託 ②輸送先確定 ③輸送中 ④輸送完了 ⑤配送業者に引渡し。その後、配送業者「快速发货」：①集荷 ②送货中（配達） ③完了（完成）。手動で変更した荷物は「自動進行に戻す」で時間による自動進行に戻せます。</p></div>
+ </div>
+</section>
+
+<section id="page-list" class="page">
+ <div class="card"><h2>輸送一覧・検索</h2>
+ <p class="guide">追跡コード（WQPUER＋数字9桁）や品名で検索できます。各荷物のステータスを選んで「このステータスに変更」を押すと、サーバーへ反映されます。</p>
+ <div id="listLocked">
+  <p class="small">先にホームで管理コードを入力して、管理画面を開いてください。</p>
+  <button class="primary" style="width:100%;margin-top:10px" onclick="showPage('home')">ホームへ戻る</button>
+ </div>
+ <div id="listMain" style="display:none">
+  <label>検索（コード・品名）</label><input id="adminSearch" placeholder="WQPUER / 品名" oninput="renderAdmin()">
+  <label>ステータスで絞り込む</label><select id="adminFilter" onchange="renderAdmin()"></select>
+  <div class="row" style="margin-top:12px">
+   <button class="blue" onclick="loadAdmin()">一覧を更新</button>
+   <button onclick="adminLogout()">管理画面を閉じる</button>
+  </div>
+  <p class="small" id="listNote"></p>
+  <div id="adminList" style="margin-top:6px"></div>
+ </div>
+ <div id="adminMsg" class="msg"></div></div>
+</section>
+
+<section id="page-account" class="page">
+ <div class="card"><h2>アカウント作成</h2>
+ <p class="guide">ニックネーム・メールアドレス・パスワードを入力すると、認証コードをメールで送ります。コードは画面に表示されません。</p>
+ <div id="accountState" class="small"></div>
+ <label>ニックネーム</label><input id="nick" autocomplete="nickname">
+ <label>メールアドレス</label><input id="email" type="email" autocomplete="email">
+ <label>パスワード（6文字以上）</label><input id="pass" type="password" autocomplete="new-password">
+ <button class="primary" style="width:100%;margin-top:14px" onclick="sendAuth()">認証コードを送る</button>
+ <label>認証コード（6桁）</label><input id="authCode" inputmode="numeric" maxlength="6" placeholder="メールに届いた6桁">
+ <div class="small" id="authTimer"></div>
+ <div class="row" style="margin-top:10px"><button class="blue" onclick="verifyAuth()">認証して登録</button><button onclick="sendAuth(true)">再送信</button></div>
+ <button style="width:100%;margin-top:10px" onclick="login()">ログイン</button>
+ <button style="width:100%;margin-top:10px" onclick="logout()">ログアウト</button>
+ <div id="accountMsg" class="msg"></div></div>
+
+ <div class="card"><h2>安全なファイル送信</h2>
+ <p class="guide">画像（PNG・JPEG・WebP）またはPDF、2MBまで。外部へ送信せず、この端末内だけに保存します。</p>
+ <label>ファイルを選ぶ</label><input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp,application/pdf">
+ <button class="blue" style="width:100%;margin-top:12px" onclick="saveFile()">端末内に保存</button>
+ <img id="filePreview" class="preview" alt="選択した画像のプレビュー"><div id="fileMsg" class="msg"></div></div>
+</section>
+</div>
+
+<nav>
+<button data-nav="home" class="on" onclick="showPage('home')">ホーム</button>
+<button data-nav="list" onclick="showPage('list')">輸送一覧</button>
+<button data-nav="account" onclick="showPage('account')">アカウント</button>
+</nav>
+
+<script>
+const GAS_URL='https://script.google.com/macros/s/AKfycbxLj77EG5YHf1d--ONsfyz1t_ZEkiFQta4HvF76bQGggmYNqjTXGD7SYGVJylhsjMH7IQ/exec';
+const ADMIN_HASH='29b72132c16974cc52c0c7d3f643261a74a62e9e2bdfb52b5129f6f14c5e3e25';
+const $=id=>document.getElementById(id);
+const STATUS=[
+['輸送エクスペディ','輸送受託'],
+['輸送エクスペディ','輸送先確定'],
+['輸送エクスペディ','輸送中'],
+['輸送エクスペディ','輸送完了'],
+['輸送エクスペディ','配送業者に引渡し'],
+['快速发货','集荷'],
+['快速发货','送货中（配達）'],
+['快速发货','完了（完成）']];
+let adminListData=[],adminCodeSaved='',quotaRemaining=null,loaded=false;
+
+function showPage(p){
+ document.querySelectorAll('.page').forEach(x=>x.classList.toggle('on',x.id==='page-'+p));
+ document.querySelectorAll('[data-nav]').forEach(x=>x.classList.toggle('on',x.dataset.nav===p));
+ window.scrollTo({top:0,behavior:'smooth'});}
+function msg(id,text,type){const e=$(id);if(!e)return;e.textContent=text;e.className='msg '+(type||'ok');}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function fmt(t){const d=new Date(t);return isNaN(d)?'—':d.toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});}
+async function hash(text){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
+ return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
+async function gasGet(d){
+ let r;
+ try{r=await fetch(GAS_URL+'?'+new URLSearchParams(d));}
+ catch(e){throw new Error('通信に失敗しました（'+e.message+'）。ネット接続を確認してください。');}
+ if(!r.ok)throw new Error('サーバーがエラー（HTTP '+r.status+'）を返しました。');
+ try{return await r.json();}
+ catch(e){throw new Error('サーバーの応答を読み取れませんでした（JSONではありません）。');}}
+
+/* ===== 管理ログイン（ハッシュ照合・平文は保存しない） ===== */
+async function adminLogin(){
+ const code=$('adminCode').value;
+ if(!code)return msg('gateMsg','管理コードを入力してください。','err');
+ let h;
+ try{h=await hash(code);}
+ catch(e){return msg('gateMsg','照合に失敗しました。理由：'+e.message,'err');}
+ if(h!==ADMIN_HASH)return msg('gateMsg','管理コードが違います。','err');
+ adminCodeSaved=code;$('adminCode').value='';
+ $('gateCard').style.display='none';$('dashCard').style.display='block';
+ $('listLocked').style.display='none';$('listMain').style.display='block';
+ msg('dashMsg','管理画面を開きました。一覧を取得しています…');
+ loadAdmin();}
+function adminLogout(){
+ adminCodeSaved='';adminListData=[];quotaRemaining=null;loaded=false;
+ $('gateCard').style.display='block';$('dashCard').style.display='none';
+ $('listLocked').style.display='block';$('listMain').style.display='none';
+ $('adminList').innerHTML='';$('adminCode').value='';
+ renderStats();msg('gateMsg','管理画面を閉じました。');showPage('home');}
+
+/* ===== 一覧取得・メール残り通数 ===== */
+async function loadAdmin(){
+ if(!adminCodeSaved){showPage('home');return msg('gateMsg','先に管理コードを入力してください。','err');}
+ msg('dashMsg','輸送一覧を取得しています…');msg('adminMsg','輸送一覧を取得しています…');
+ try{
+  const r=await gasGet({action:'transportList',adminCode:adminCodeSaved});
+  if(!r||!r.ok)throw new Error((r&&r.message)||'サーバーが一覧を返しませんでした');
+  adminListData=Array.isArray(r.list)?r.list.slice():[];
+  adminListData.sort((a,b)=>(+b.createdAt||0)-(+a.createdAt||0));
+  quotaRemaining=(typeof r.quotaRemaining==='number')?r.quotaRemaining:null;
+  loaded=true;renderStats();renderAdmin();
+  const text='サーバー（スプレッドシート）の一覧です。'+adminListData.length+'件'
+   +(quotaRemaining!==null?'／メール残り送信可能数：'+quotaRemaining+'通':'／メール残り通数は取得できませんでした');
+  msg('dashMsg',text);msg('adminMsg',text);
+ }catch(e){
+  loaded=false;adminListData=[];quotaRemaining=null;renderStats();renderAdmin();
+  const text='輸送一覧の取得に失敗しました。理由：'+e.message+' 時間をおいて「一覧を更新」をもう一度押してください。';
+  msg('dashMsg',text,'err');msg('adminMsg',text,'err');}}
+function renderStats(){
+ const total=loaded?adminListData.length:null;
+ const done=loaded?adminListData.filter(p=>(+p.statusIndex||0)>=7).length:null;
+ $('statTotal').textContent=total===null?'—':total;
+ $('statActive').textContent=total===null?'—':(total-done);
+ $('statDone').textContent=done===null?'—':done;
+ $('statQuota').textContent=quotaRemaining===null?'—':quotaRemaining;
+ $('dashNote').textContent=loaded
+  ?'最終取得：'+fmt(Date.now())+(quotaRemaining===null?'／メール残り通数は応答に含まれていませんでした。':'／メール残り送信可能数：'+quotaRemaining+'通')
+  :'まだ取得できていません。';}
+function renderAdmin(){
+ const listEl=$('adminList');if(!listEl)return;
+ if(!loaded){listEl.innerHTML='<p class="small">一覧をまだ取得できていません。「一覧を更新」を押してください。</p>';
+  $('listNote').textContent='';return;}
+ const q=($('adminSearch').value||'').trim().toUpperCase();
+ const f=$('adminFilter').value;
+ const rows=adminListData.filter(p=>{
+  const idx=Math.min(Math.max(+p.statusIndex||0,0),7);
+  if(f!==''&&String(idx)!==f)return false;
+  return !q||String(p.code||'').toUpperCase().includes(q)||String(p.item||'').toUpperCase().includes(q);});
+ $('listNote').textContent='全'+adminListData.length+'件中 '+rows.length+'件を表示しています。'
+  +(quotaRemaining!==null?'メール残り送信可能数：'+quotaRemaining+'通':'');
+ listEl.innerHTML=rows.length?rows.map(p=>{
+  const idx=Math.min(Math.max(+p.statusIndex||0,0),7);
+  const opts=STATUS.map((s,i)=>'<option value="'+i+'"'+(i===idx?' selected':'')+'>'+esc(s[0])+'・'+esc(s[1])+'</option>').join('')
+   +'<option value="auto">自動進行に戻す</option>';
+  return '<div class="card" style="box-shadow:none;margin:10px 0"><div class="code">'+esc(p.code)+'</div>'
+   +'<p class="small" style="margin-top:10px">'+esc(p.item||'')+(p.size?'（'+esc(p.size)+'サイズ）':'')
+   +(p.fee?'／¥'+Number(p.fee).toLocaleString():'')
+   +'<br>受託：'+fmt(p.createdAt)+'</p>'
+   +'<span class="pill">いま：'+esc(STATUS[idx][0])+'・'+esc(STATUS[idx][1])+'</span>'
+   +'<span class="pill'+(p.manual?' manual':'')+'">'+(p.manual?'手動設定':'自動進行')+'</span>'
+   +'<label>ステータスを手動変更</label><select data-status-for="'+esc(p.code)+'">'+opts+'</select>'
+   +'<button class="blue" style="width:100%;margin-top:8px" data-update="'+esc(p.code)+'">このステータスに変更</button></div>';}).join('')
+  :'<p class="small">該当する輸送はありません。検索条件を変えてみてください。</p>';
+ listEl.querySelectorAll('[data-update]').forEach(btn=>{
+  btn.addEventListener('click',()=>adminUpdate(btn.dataset.update,btn));});}
+async function adminUpdate(code,btn){
+ const sel=document.querySelector('[data-status-for="'+CSS.escape(code)+'"]');
+ if(!sel)return msg('adminMsg','ステータスの選択欄が見つかりませんでした。一覧を更新してください。','err');
+ const v=sel.value;
+ if(btn){btn.disabled=true;btn.textContent='変更しています…';}
+ try{
+  const r=await gasGet({action:'transportUpdate',adminCode:adminCodeSaved,code:code,statusIndex:v});
+  if(!r||!r.ok)throw new Error((r&&r.message)||'サーバーが更新を受け付けませんでした');
+  msg('adminMsg',code+' のステータスを'+(v==='auto'?'自動進行に戻しました。':'変更しました。'));
+  await loadAdmin();
+ }catch(e){
+  msg('adminMsg','ステータス変更に失敗しました。理由：'+e.message,'err');
+  if(btn){btn.disabled=false;btn.textContent='このステータスに変更';}}}
+
+/* ===== アカウント／認証コード（他サイトと同仕様） ===== */
+let authDeadline=0,authTimerId=null,pending=null;
+function startTimer(){clearInterval(authTimerId);authDeadline=Date.now()+5*60*1000;
+ const tick=()=>{const left=Math.max(0,authDeadline-Date.now());
+  $('authTimer').textContent=left?'認証コードの残り有効時間：'+Math.floor(left/60000)+'分'+String(Math.floor(left%60000/1000)).padStart(2,'0')+'秒':'認証コードの有効期限が切れました。再送信してください。';
+  if(!left)clearInterval(authTimerId);};
+ tick();authTimerId=setInterval(tick,1000);}
+async function sendAuth(resend){
+ const nick=$('nick').value.trim(),email=$('email').value.trim(),pass=$('pass').value;
+ if(!nick||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)||pass.length<6)
+  return msg('accountMsg','ニックネーム、正しいメールアドレス、6文字以上のパスワードを入力してください。','err');
+ pending={nick:nick,email:email,passHash:await hash(pass)};
+ try{const r=await gasGet({action:'sendCode',email:email,purpose:'register'});
+  if(r&&r.ok===false)throw new Error(r.message||'送信失敗');
+  startTimer();
+  msg('accountMsg',(resend?'認証コードを再送信しました。':'認証コードをメールで送りました。')+'メールを確認して6桁コードを入力してください。');}
+ catch(e){msg('accountMsg','認証コードの送信に失敗しました。理由：'+e.message,'err');}}
+async function verifyAuth(){
+ if(!pending)return msg('accountMsg','先に「認証コードを送る」を押してください。','err');
+ const code=$('authCode').value.trim();
+ if(!/^\d{6}$/.test(code))return msg('accountMsg','6桁の認証コードを入力してください。','err');
+ try{const r=await gasGet({action:'verifyCode',email:pending.email,code:code});
+  if(!r||!r.ok)return msg('accountMsg',(r&&r.message)||'認証コードが違います。','err');
+  localStorage.setItem('hakospeedAccount',JSON.stringify({nick:pending.nick,email:pending.email,passHash:pending.passHash,verified:true}));
+  localStorage.setItem('hakospeedLogin',pending.email);renderAccount();
+  msg('accountMsg','登録が完了しました。ログイン中です。');}
+ catch(e){msg('accountMsg','認証に失敗しました。理由：'+e.message,'err');}}
+async function login(){
+ const email=$('email').value.trim(),pass=$('pass').value;
+ let a=null;try{a=JSON.parse(localStorage.getItem('hakospeedAccount')||'null');}catch(e){a=null;}
+ if(!a||a.email!==email||a.passHash!==await hash(pass))
+  return msg('accountMsg','メールアドレスまたはパスワードが違います。未登録の場合はアカウント作成から始めてください。','err');
+ localStorage.setItem('hakospeedLogin',email);renderAccount();msg('accountMsg','ログインしました。');}
+function logout(){localStorage.removeItem('hakospeedLogin');renderAccount();msg('accountMsg','ログアウトしました。');}
+function renderAccount(){
+ let a=null;try{a=JSON.parse(localStorage.getItem('hakospeedAccount')||'null');}catch(e){a=null;}
+ const loginEmail=localStorage.getItem('hakospeedLogin');
+ $('accountState').textContent=a?(loginEmail===a.email?a.nick+' さんでログイン中です。':'登録済みです。ログインしてください。'):'まだアカウントがありません。';}
+
+/* ===== 安全なファイル送信（他サイトと同仕様：端末内のみ） ===== */
+function saveFile(){
+ const f=$('fileInput').files[0];
+ if(!f)return msg('fileMsg','ファイルを選んでください。','err');
+ if(!['image/png','image/jpeg','image/webp','application/pdf'].includes(f.type))
+  return msg('fileMsg','画像（PNG・JPEG・WebP）またはPDFだけ保存できます。','err');
+ if(f.size>2*1024*1024)return msg('fileMsg','2MBまでのファイルにしてください。','err');
+ const reader=new FileReader();
+ reader.onload=()=>{try{
+   localStorage.setItem('hakospeedFile',JSON.stringify({name:f.name,type:f.type,size:f.size,data:reader.result,savedAt:Date.now()}));
+   if(f.type.startsWith('image/')){$('filePreview').src=reader.result;$('filePreview').style.display='block';}
+   msg('fileMsg','「'+f.name+'」をこの端末内に保存しました。外部へは送信していません。');
+  }catch(e){msg('fileMsg','保存できませんでした。端末の空き容量を確認してください。','err');}};
+ reader.onerror=()=>msg('fileMsg','ファイルを読み取れませんでした。もう一度選んでください。','err');
+ reader.readAsDataURL(f);}
+
+/* ===== 初期化 ===== */
+$('adminFilter').innerHTML='<option value="">すべてのステータス</option>'
+ +STATUS.map((s,i)=>'<option value="'+i+'">'+esc(s[0])+'・'+esc(s[1])+'</option>').join('');
+$('adminCode').addEventListener('keydown',e=>{if(e.key==='Enter')adminLogin();});
+renderStats();renderAccount();
+</script></body></html>
