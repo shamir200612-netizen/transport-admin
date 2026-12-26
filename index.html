@@ -41,6 +41,7 @@ nav button{background:transparent;padding:10px 1px;border-radius:15px;font-size:
 nav button.on{background:#ffd93d;color:#17324a}
 img.preview{max-width:100%;border-radius:14px;margin-top:10px;display:none}
 @media(max-width:390px){.row,.grid{grid-template-columns:1fr}.wrap{padding:12px}nav button{font-size:12px}.logo{font-size:20px}}
+nav button[data-nav="account"],nav button[data-page="account"]{font-size:10px;line-height:1.25;padding-left:0;padding-right:0}
 </style></head><body><div class="wrap">
 <header><div class="logo">運輸<span>管理ポータル</span></div><div class="badge">管理専用</div></header>
 
@@ -97,8 +98,8 @@ img.preview{max-width:100%;border-radius:14px;margin-top:10px;display:none}
 </section>
 
 <section id="page-account" class="page">
- <div class="card"><h2>アカウント作成</h2>
- <p class="guide">ニックネーム・メールアドレス・パスワードを入力すると、認証コードをメールで送ります。コードは画面に表示されません。</p>
+ <div class="card"><h2>オールポートアカウント作成</h2>
+ <p class="guide">オールポートアカウントは全サイト共通です。サイトごとに別々に作る必要はありません。ニックネーム・メールアドレス・パスワードを入力すると、認証コードをメールで送ります。コードは画面に表示されません。</p>
  <div id="accountState" class="small"></div>
  <label>ニックネーム</label><input id="nick" autocomplete="nickname">
  <label>メールアドレス</label><input id="email" type="email" autocomplete="email">
@@ -122,7 +123,7 @@ img.preview{max-width:100%;border-radius:14px;margin-top:10px;display:none}
 <nav>
 <button data-nav="home" class="on" onclick="showPage('home')">ホーム</button>
 <button data-nav="list" onclick="showPage('list')">輸送一覧</button>
-<button data-nav="account" onclick="showPage('account')">アカウント</button>
+<button data-nav="account" onclick="showPage('account')">オールポート<br>アカウント</button>
 </nav>
 
 <script>
@@ -273,7 +274,7 @@ async function adminUpdate(code,btn){
   msg('adminMsg','ステータス変更に失敗しました。理由：'+e.message,'err');
   if(btn){btn.disabled=false;btn.textContent='このステータスに変更';}}}
 
-/* ===== アカウント／認証コード（他サイトと同仕様） ===== */
+/* ===== オールポートアカウント／認証コード（他サイトと同仕様） ===== */
 let authDeadline=0,authTimerId=null,pending=null;
 function startTimer(){clearInterval(authTimerId);authDeadline=Date.now()+5*60*1000;
  const tick=()=>{const left=Math.max(0,authDeadline-Date.now());
@@ -304,13 +305,13 @@ async function login(){
  const email=$('email').value.trim(),pass=$('pass').value;
  let a=null;try{a=JSON.parse(localStorage.getItem('hakospeedAccount')||'null');}catch(e){a=null;}
  if(!a||a.email!==email||a.passHash!==await hash(pass))
-  return msg('accountMsg','メールアドレスまたはパスワードが違います。未登録の場合はアカウント作成から始めてください。','err');
+  return msg('accountMsg','メールアドレスまたはパスワードが違います。未登録の場合はオールポートアカウント作成から始めてください。','err');
  localStorage.setItem('hakospeedLogin',email);renderAccount();msg('accountMsg','ログインしました。');}
 function logout(){localStorage.removeItem('hakospeedLogin');renderAccount();msg('accountMsg','ログアウトしました。');}
 function renderAccount(){
  let a=null;try{a=JSON.parse(localStorage.getItem('hakospeedAccount')||'null');}catch(e){a=null;}
  const loginEmail=localStorage.getItem('hakospeedLogin');
- $('accountState').textContent=a?(loginEmail===a.email?a.nick+' さんでログイン中です。':'登録済みです。ログインしてください。'):'まだアカウントがありません。';}
+ $('accountState').textContent=a?(loginEmail===a.email?a.nick+' さんでログイン中です。':'登録済みです。ログインしてください。'):'まだオールポートアカウントがありません。';}
 
 /* ===== 安全なファイル送信（他サイトと同仕様：端末内のみ） ===== */
 function saveFile(){
