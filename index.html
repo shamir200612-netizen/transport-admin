@@ -72,7 +72,7 @@ img.preview{max-width:100%;border-radius:14px;margin-top:10px;display:none}
   <div id="dashMsg" class="msg"></div></div>
 
   <div class="card"><h2>ステータスの流れ（8段階）</h2>
-  <p class="guide">輸送エクスペディ：①輸送受託 ②輸送先確定 ③輸送中 ④輸送完了 ⑤配送業者に引渡し。その後、配送業者「快速发货」：①集荷 ②送货中（配達） ③完了（完成）。手動で変更した荷物は「自動進行に戻す」で時間による自動進行に戻せます。</p></div>
+  <p class="guide">輸送エクスペディ：①輸送受託 ②輸送先確定 ③輸送中 ④輸送完了 ⑤配送業者に引渡し。その後、配送業者「快速发货」：①集荷 ②送货中（配達） ③完了（完成）。手動で変更した荷物は「手動設定を解除（引渡しまで自動・集荷以降は手動）」で時間による自動進行に戻せます。</p></div>
  </div>
 </section>
 
@@ -184,7 +184,9 @@ const KSTATUS={1:["荷物受付","確定","仕分け拠点での処理","発送"
 function hash32(s){let h=2166136261;const x=String(s).toUpperCase();for(let i=0;i<x.length;i++){h^=x.charCodeAt(i);h=Math.imul(h,16777619);}h^=h>>>13;h=Math.imul(h,0x5bd1e995);h^=h>>>15;return h>>>0;}
 function derived(prefix,seed){return prefix+String(hash32(prefix+":"+seed)%1000000000).padStart(9,"0");}
 function chusokuCode(wq){return "WQYIOXRY"+String(hash32("chusoku1:"+wq)%10000000).padStart(7,"0")+String(hash32("chusoku2:"+wq)%1000000).padStart(6,"0");}
-function deliveryInfo(wq){return hash32("branch:"+wq)%2===0?{company:"快速发货",code:derived("KSFD",wq)}:{company:"日本中速",code:chusokuCode(wq)};}
+function deliveryInfo(wq){const r=hash32("branch:"+wq)%100;if(r<33)return{company:"可交付库存公司",code:derived("KJKC",wq)};if(r<67)return{company:"快速发货",code:derived("KSFD",wq)};return{company:"日本中速",code:chusokuCode(wq)};}
+function finalInfo(kjkc){return hash32("final:"+kjkc)%2===0?{company:"快速发货",code:derived("KSFD",kjkc)}:{company:"日本中速",code:chusokuCode(kjkc)};}
+function stagesOf(p){return (p&&p.stages&&p.stages.length)?p.stages:STATUS;}
 async function searchAny(){
  const code=($('anyCode').value||'').trim().toUpperCase().replace(/[\s-]/g,''),el=$('anyResult');
  if(!code){el.innerHTML='<p class="small">コードを入力してください。</p>';return;}
@@ -198,10 +200,10 @@ async function searchAny(){
   }catch(e){el.innerHTML='<p class="small">取得できませんでした：'+esc(e.message)+'</p>';}
   return;}
  if(/^WQPUER\d{9}$/.test(code)){$('adminSearch').value=code;renderAdmin();el.innerHTML='<p class="small">下の一覧でステータス変更できます。</p>';return;}
- if(/^KSFD\d{9}$/.test(code)||/^WQYIOXRY\d{13}$/.test(code)){
+ if(/^KJKC\d{9}$/.test(code)||/^KSFD\d{9}$/.test(code)||/^WQYIOXRY\d{13}$/.test(code)){
   $('adminSearch').value=code;renderAdmin();
   el.innerHTML='<p class="small">配送業者コードです。対応する荷物が一覧にあれば表示されます。ステータスはWQPUER側で変更してください。</p>';return;}
- el.innerHTML='<p class="small">形式を確認してください（NK/DR/CN＋数字、WQPUER/KSFD＋9桁、WQYIOXRY＋13桁）。</p>';}
+ el.innerHTML='<p class="small">形式を確認してください（NK/DR/CN＋数字、WQPUER/KJKC/KSFD＋9桁、WQYIOXRY＋13桁）。</p>';}
 async function loadAdmin(){
  if(!adminCodeSaved){showPage('home');return msg('gateMsg','先に管理コードを入力してください。','err');}
  msg('dashMsg','輸送一覧を取得しています…');msg('adminMsg','輸送一覧を取得しています…');
@@ -221,7 +223,7 @@ async function loadAdmin(){
   msg('dashMsg',text,'err');msg('adminMsg',text,'err');}}
 function renderStats(){
  const total=loaded?adminListData.length:null;
- const done=loaded?adminListData.filter(p=>(+p.statusIndex||0)>=7).length:null;
+ const done=loaded?adminListData.filter(p=>(+p.statusIndex||0)>=stagesOf(p).length-1).length:null;
  $('statTotal').textContent=total===null?'—':total;
  $('statActive').textContent=total===null?'—':(total-done);
  $('statDone').textContent=done===null?'—':done;
@@ -236,21 +238,22 @@ function renderAdmin(){
  const q=($('adminSearch').value||'').trim().toUpperCase();
  const f=$('adminFilter').value;
  const rows=adminListData.filter(p=>{
-  const idx=Math.min(Math.max(+p.statusIndex||0,0),7);
+  const idx=Math.min(Math.max(+p.statusIndex||0,0),stagesOf(p).length-1);
   if(f!==''&&String(idx)!==f)return false;
-  const d=deliveryInfo(p.code);return !q||String(p.code||'').toUpperCase().includes(q)||d.code.includes(q)||String(p.item||'').toUpperCase().includes(q)||String(p.email||'').toUpperCase().includes(q);});
+  const d=p.deliveryCode?{company:p.deliveryCompany,code:p.deliveryCode}:deliveryInfo(p.code);
+  return !q||String(p.code||'').toUpperCase().includes(q)||String(d.code||'').includes(q)||String(p.finalCode||'').includes(q)||String(p.item||'').toUpperCase().includes(q)||String(p.email||'').toUpperCase().includes(q);});
  $('listNote').textContent='全'+adminListData.length+'件中 '+rows.length+'件を表示しています。'
   +(quotaRemaining!==null?'メール残り送信可能数：'+quotaRemaining+'通':'');
  listEl.innerHTML=rows.length?rows.map(p=>{
-  const idx=Math.min(Math.max(+p.statusIndex||0,0),7);
-  const opts=STATUS.map((s,i)=>'<option value="'+i+'"'+(i===idx?' selected':'')+'>'+esc(s[0])+'・'+esc(s[1])+'</option>').join('')
-   +'<option value="auto">自動進行に戻す</option>';
+  const stg=stagesOf(p);const idx=Math.min(Math.max(+p.statusIndex||0,0),stg.length-1);
+  const opts=stg.map((s,i)=>'<option value="'+i+'"'+(i===idx?' selected':'')+'>'+esc(s[0])+'・'+esc(s[1])+'</option>').join('')
+   +'<option value="auto">手動設定を解除（引渡しまで自動・集荷以降は手動）</option>';
   return '<div class="card" style="box-shadow:none;margin:10px 0"><div class="code">'+esc(p.code)+'</div>'
    +'<p class="small" style="margin-top:10px">'+esc(p.item||'')+(p.size?'（'+esc(p.size)+'サイズ）':'')
    +(p.fee?'／¥'+Number(p.fee).toLocaleString():'')
-   +'<br>受託：'+fmt(p.createdAt)+'<br>配送業者：'+esc(deliveryInfo(p.code).company)+'・'+esc(deliveryInfo(p.code).code)+(p.email?'<br>'+esc(p.email):'')+'</p>'
-   +'<span class="pill">いま：'+esc(STATUS[idx][0])+'・'+esc(STATUS[idx][1])+'</span>'
-   +'<span class="pill'+(p.manual?' manual':'')+'">'+(p.manual?'手動設定':'自動進行')+'</span>'
+   +'<br>受託：'+fmt(p.createdAt)+'<br>配送業者：'+esc(p.deliveryCompany||deliveryInfo(p.code).company)+'・'+esc(p.deliveryCode||deliveryInfo(p.code).code)+(p.finalCode&&p.route==='kejiaofu'?'<br>最終配達業者：'+esc(p.finalCompany)+'・'+esc(p.finalCode):'')+(p.email?'<br>'+esc(p.email):'')+'</p>'
+   +'<span class="pill">いま：'+esc(stg[idx][0])+'・'+esc(stg[idx][1])+'</span>'
+   +'<span class="pill'+(p.manual?' manual':'')+'">'+(p.manual?'手動設定':'引渡しまで自動・集荷以降は手動')+'</span>'
    +'<label>ステータスを手動変更</label><select data-status-for="'+esc(p.code)+'">'+opts+'</select>'
    +'<button class="blue" style="width:100%;margin-top:8px" data-update="'+esc(p.code)+'">このステータスに変更</button></div>';}).join('')
   :'<p class="small">該当する輸送はありません。検索条件を変えてみてください。</p>';
@@ -264,7 +267,7 @@ async function adminUpdate(code,btn){
  try{
   const r=await gasGet({action:'transportUpdate',adminCode:adminCodeSaved,code:code,statusIndex:v});
   if(!r||!r.ok)throw new Error((r&&r.message)||'サーバーが更新を受け付けませんでした');
-  msg('adminMsg',code+' のステータスを'+(v==='auto'?'自動進行に戻しました。':'変更しました。'));
+  msg('adminMsg',code+' のステータスを'+(v==='auto'?'手動設定を解除しました（集荷以降は手動のままです）。':'変更しました。'));
   await loadAdmin();
  }catch(e){
   msg('adminMsg','ステータス変更に失敗しました。理由：'+e.message,'err');
