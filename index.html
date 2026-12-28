@@ -42,7 +42,35 @@ nav button.on{background:#ffd93d;color:#17324a}
 img.preview{max-width:100%;border-radius:14px;margin-top:10px;display:none}
 @media(max-width:390px){.row,.grid{grid-template-columns:1fr}.wrap{padding:12px}nav button{font-size:12px}.logo{font-size:20px}}
 nav button[data-nav="account"],nav button[data-page="account"]{font-size:10px;line-height:1.25;padding-left:0;padding-right:0}
-</style></head><body><div class="wrap">
+</style><style>
+/* === 統一大幅改修 2026-12-28 === */
+:root{--u-yellow:#ffd400;--u-blue:#29b6f6;--u-sky:#e8f7ff;--u-ink:#17324a;--u-line:#cfeaf8}
+body{background:linear-gradient(180deg,#dff3ff 0,#fff 52%)!important;color:var(--u-ink);font-size:15px;line-height:1.6}
+.wrap{max-width:760px;margin:0 auto;padding:16px 14px 110px}
+.card,.panel{background:#fff;border:1px solid var(--u-line)!important;border-radius:18px!important;box-shadow:0 8px 24px rgba(23,50,74,.08);padding:18px;margin-bottom:16px}
+.hero{background:linear-gradient(120deg,var(--u-yellow),#fff3a6 58%,#c9efff)!important;border-radius:20px!important;padding:24px 20px!important;box-shadow:0 10px 28px rgba(23,50,74,.12)}
+.hero h1{font-size:26px;line-height:1.35}
+button,.btn{border-radius:999px!important;font-weight:800;min-height:44px}
+input,textarea,select{border:2px solid var(--u-line)!important;border-radius:12px!important;padding:12px!important;font-size:15px;background:#fff;width:100%;box-sizing:border-box}
+input:focus,textarea:focus,select:focus{outline:3px solid #ffe873;border-color:var(--u-blue)!important}
+.u-top{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:3px solid var(--u-yellow);padding:10px 14px}
+.u-top-in{max-width:760px;margin:auto;display:flex;align-items:center;gap:10px}
+.u-logo{background:var(--u-yellow);border-radius:12px;padding:6px 10px;font-weight:900}
+.u-name{font-weight:900;font-size:17px}.u-sub{font-size:12px;color:#5b7387}
+.u-guide{max-width:760px;margin:14px auto 0;padding:0 14px;box-sizing:border-box}
+.u-guide-in{background:#fff;border:2px dashed var(--u-blue);border-radius:16px;padding:14px 16px}
+.u-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.u-step{background:var(--u-sky);border-radius:12px;padding:10px;font-size:13px;font-weight:700;text-align:center}
+.u-step b{display:block;font-size:15px}
+.u-manual{background:#fff8d6;border:1px solid #ffe082;border-radius:12px;padding:10px 12px;font-weight:800;margin-top:10px;font-size:13px}
+.code,.latest-code-big{display:block!important;background:#fffbe6!important;border:3px solid var(--u-yellow)!important;border-radius:16px!important;padding:16px 12px!important;margin:12px 0!important;font-size:clamp(20px,6vw,30px)!important;font-weight:900!important;letter-spacing:.02em;text-align:center;word-break:break-all;cursor:pointer}
+.u-item-badge{display:inline-block;background:var(--u-sky);border:1px solid var(--u-line);border-radius:999px;padding:4px 10px;font-weight:800;font-size:13px;margin:4px 4px 4px 0}
+nav,.bottom-nav{box-shadow:0 -6px 20px rgba(23,50,74,.10)}
+@media(max-width:520px){.u-steps{grid-template-columns:1fr}.hero h1{font-size:23px}.wrap{padding-left:10px;padding-right:10px}}
+</style></head><body>
+<div class="u-top"><div class="u-top-in"><span class="u-logo">追跡</span><span><span class="u-name">運輸管理ポータル</span><br><span class="u-sub">全コード管理。配達完了だけ手動で確定します。</span></span></div></div>
+<div class="u-guide"><div class="u-guide-in"><b>かんたん案内</b><div class="u-steps"><div class="u-step"><b>1 入力</b>コード、またはメールで全部表示</div><div class="u-step"><b>2 最新コード</b>いちばん新しいコード1つだけ大きく表示</div><div class="u-step"><b>3 状況確認</b>商品名・注文番号でどの荷物か確認</div></div><div class="u-manual">配達完了だけは自動で進みません。管理側で手動確定します。</div></div></div>
+<div class="wrap">
 <header><div class="logo">運輸<span>管理ポータル</span></div><div class="badge">管理専用</div></header>
 
 <section id="page-home" class="page on">
@@ -334,4 +362,23 @@ $('adminFilter').innerHTML='<option value="">すべてのステータス</option
  +STATUS.map((s,i)=>'<option value="'+i+'">'+esc(s[0])+'・'+esc(s[1])+'</option>').join('');
 $('adminCode').addEventListener('keydown',e=>{if(e.key==='Enter')adminLogin();});
 renderStats();renderAccount();
-</script></body></html>
+</script>
+<script>
+/* 統一改修: 最新コード強調・商品/注文バッジ */
+(function(){
+ var re=/^(NK|DR|CN)\d{8}$|^WQPUER\d{9}$|^KSFD\d{9}$|^KJKC\d{9}$|^WQYIOXRY\d{13}$/;
+ function enhance(root){
+  (root||document).querySelectorAll('*').forEach(function(el){
+   if(el.children.length===0){var t=(el.textContent||'').trim();if(re.test(t))el.classList.add('latest-code-big');}
+  });
+  (root||document).querySelectorAll('.card,.panel,[id*="result"],[id*="Result"]').forEach(function(card){
+   if(card.dataset.uBadged)return;var t=card.textContent||'';var m=t.match(/BS\d{8,}/);
+   if(m){card.dataset.uBadged='1';var b=document.createElement('span');b.className='u-item-badge';b.textContent='注文番号 '+m[0];card.prepend(b);}
+  });
+ }
+ enhance(document);
+ new MutationObserver(function(){enhance(document)}).observe(document.body,{childList:true,subtree:true});
+ document.addEventListener('click',function(e){var el=e.target.closest('.latest-code-big,.code');if(el&&navigator.clipboard){navigator.clipboard.writeText(el.textContent.trim());el.title='コピーしました';}});
+})();
+</script>
+</body></html>
